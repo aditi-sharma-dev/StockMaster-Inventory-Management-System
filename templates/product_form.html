@@ -1,0 +1,274 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Product Form | StockMaster{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title {
+        color: #142b4a;
+        font-weight: bold;
+    }
+
+    .form-card {
+        background: white;
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+    }
+
+    .form-heading {
+        color: #142b4a;
+        font-weight: bold;
+    }
+
+    .form-label {
+        color: #344563;
+        font-size: 14px;
+    }
+
+    .form-control,
+    .form-select {
+        padding: 10px 12px;
+        border-radius: 7px;
+        border: 1px solid #dce3ec;
+        font-size: 14px;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 0.15rem rgba(52,152,219,0.12);
+    }
+
+    textarea.form-control {
+        resize: vertical;
+    }
+
+    .form-btn {
+        padding: 9px 22px;
+        border-radius: 7px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="mb-4">
+
+        <h2 class="page-title mb-1">
+            {% if product %}
+                Edit Product
+            {% else %}
+                Add Product
+            {% endif %}
+        </h2>
+
+        <p class="text-muted mb-0">
+            Add a new product or update existing product details.
+        </p>
+
+    </div>
+
+
+    <!-- Form Card -->
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8">
+
+            <div class="form-card">
+
+                <div class="card-body p-3 p-md-4">
+
+                    <h5 class="form-heading mb-4">
+                        Product Information
+                    </h5>
+
+
+                    <form method="POST">
+
+                        {% csrf_token %}
+
+
+                        <!-- Product Name -->
+                        <div class="mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Product Name
+                            </label>
+
+                            <input
+                                type="text"
+                                name="name"
+                                class="form-control"
+                                value="{{ product.name|default:'' }}"
+                                placeholder="Enter product name"
+                                maxlength="50"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- Category -->
+                        <div class="mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Category
+                            </label>
+
+                            <select name="category" class="form-select" required>
+
+                                <option value="">Select Category</option>
+
+                                {% for category in categories %}
+
+                                    <option
+                                        value="{{ category.id }}"
+                                        {% if product and product.category_id == category.id %}selected{% endif %}
+                                    >
+                                        {{ category.name }}
+                                    </option>
+
+                                {% empty %}
+
+                                    <option value="" disabled>
+                                        No categories available
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- Price and Quantity -->
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label fw-semibold">
+                                    Price (₹)
+                                </label>
+
+                                <input
+                                    type="number"
+                                    name="price"
+                                    class="form-control"
+                                    value="{{ product.price|default:'' }}"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Enter product price"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label fw-semibold">
+                                    Quantity
+                                </label>
+
+                                <input
+                                    type="number"
+                                    name="quantity"
+                                    class="form-control"
+                                    value="{{ product.quantity|default:'' }}"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Enter quantity"
+                                    required
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Minimum Stock -->
+                        <div class="mb-3">
+
+                            <label class="form-label fw-semibold">
+                                Minimum Stock Level
+                            </label>
+
+                            <input
+                                type="number"
+                                name="min_stock"
+                                class="form-control"
+                                value="{{ product.min_stock|default:'' }}"
+                                min="0"
+                                step="1"
+                                placeholder="Enter minimum stock level"
+                                required
+                            >
+
+                            <small class="text-muted">
+                                Product will be marked as low stock when quantity reaches this level.
+                            </small>
+
+                        </div>
+
+
+                        <!-- Description -->
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+                                Description
+                            </label>
+
+                            <textarea
+                                name="description"
+                                class="form-control"
+                                rows="4"
+                                placeholder="Enter product description"
+                            >{{ product.description|default:'' }}</textarea>
+
+                        </div>
+
+
+                        <!-- Buttons -->
+                        <div class="d-flex gap-2 flex-wrap">
+
+                            <button type="submit" class="btn btn-success form-btn">
+
+                                {% if product %}
+                                    Update Product
+                                {% else %}
+                                    Save Product
+                                {% endif %}
+
+                            </button>
+
+
+                            <a href="{% url 'product_list' %}"
+                               class="btn btn-light border form-btn">
+
+                                Cancel
+
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

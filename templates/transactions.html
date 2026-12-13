@@ -1,0 +1,453 @@
+
+{% extends 'base.html' %}
+
+{% block title %}StockMaster | Transactions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title {
+        color: #142b4a;
+        font-weight: bold;
+    }
+
+    .transaction-card {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+    }
+
+    .filter-btn {
+        background: #142b4a;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: 0.3s;
+    }
+
+    .filter-btn:hover {
+        background: #16a085;
+        color: white;
+    }
+
+    .filter-control {
+        padding: 10px 12px;
+        border-radius: 7px;
+        border: 1px solid #dce3ec;
+        font-size: 14px;
+    }
+
+    .filter-control:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 0.15rem rgba(52,152,219,0.12);
+    }
+
+    .table th {
+        color: #142b4a;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        background: #f8fafc;
+        padding: 14px 12px;
+    }
+
+    .table td {
+        font-size: 14px;
+        vertical-align: middle;
+        padding: 13px 12px;
+        color: #4a5568;
+    }
+
+    .table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .product-name {
+        color: #142b4a;
+        font-weight: 600;
+    }
+
+    .transaction-type {
+        padding: 6px 12px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-block;
+        white-space: nowrap;
+    }
+
+    .stock-in {
+        background: #d1f2eb;
+        color: #117864;
+    }
+
+    .stock-out {
+        background: #fadbd8;
+        color: #c0392b;
+    }
+
+    .quantity-in {
+        color: #148f77;
+        font-weight: bold;
+    }
+
+    .quantity-out {
+        color: #c0392b;
+        font-weight: bold;
+    }
+
+    .pagination .page-link {
+        color: #142b4a;
+        font-size: 13px;
+    }
+
+    .pagination .active .page-link {
+        background: #142b4a;
+        border-color: #142b4a;
+        color: white;
+    }
+
+    .pagination .page-link:focus {
+        box-shadow: none;
+    }
+
+    .empty-state {
+        padding: 35px 15px !important;
+        color: #718096 !important;
+    }
+
+    @media (max-width: 576px) {
+        .transaction-card {
+            padding: 15px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="mb-4">
+
+    <h2 class="page-title mb-1">
+        Transaction History
+    </h2>
+
+    <p class="text-muted mb-0">
+        Track all stock movements in your inventory.
+    </p>
+
+</div>
+
+
+<!-- Transaction Filters -->
+<div class="transaction-card mb-4">
+
+    <h5 class="page-title mb-4">
+        Filter Transactions
+    </h5>
+
+
+    <form method="GET" action="{% url 'transaction_list' %}">
+
+        <div class="row g-3">
+
+            <!-- Search -->
+            <div class="col-md-4">
+
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control filter-control"
+                    placeholder="Search product name..."
+                    value="{{ search|default:'' }}"
+                >
+
+            </div>
+
+
+            <!-- Transaction Type -->
+            <div class="col-md-3">
+
+                <select name="type" class="form-select filter-control">
+
+                    <option value="">All Transactions</option>
+
+                    <option value="IN"
+                        {% if selected_type == 'IN' %}selected{% endif %}>
+                        Stock In
+                    </option>
+
+                    <option value="OUT"
+                        {% if selected_type == 'OUT' %}selected{% endif %}>
+                        Stock Out
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- Date -->
+            <div class="col-md-3">
+
+                <input
+                    type="date"
+                    name="date"
+                    class="form-control filter-control"
+                    value="{{ selected_date|default:'' }}"
+                >
+
+            </div>
+
+
+            <!-- Buttons -->
+            <div class="col-md-2">
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit" class="filter-btn w-100">
+                        Filter
+                    </button>
+
+                    {% if search or selected_type or selected_date %}
+
+                        <a href="{% url 'transaction_list' %}"
+                           class="btn btn-light border"
+                           title="Clear filters">
+                            Clear
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- Transaction Table -->
+<div class="transaction-card">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+        <h5 class="page-title mb-0">
+            All Transactions
+        </h5>
+
+        <span class="badge bg-light text-dark border px-3 py-2">
+            {{ page_obj.paginator.count }} Records
+        </span>
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0">
+
+            <thead>
+
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th>Transaction Type</th>
+                    <th>Quantity</th>
+                    <th>Note</th>
+                    <th>Date & Time</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for transaction in transactions %}
+
+                <tr>
+
+                    <td>
+                        {{ page_obj.start_index|add:forloop.counter0 }}
+                    </td>
+
+
+                    <td>
+                        <span class="product-name">
+                            {{ transaction.product.name }}
+                        </span>
+                    </td>
+
+
+                    <td>
+
+                        {% if transaction.transaction_type == 'IN' %}
+
+                            <span class="transaction-type stock-in">
+                                <i class="bi bi-arrow-down-circle me-1"></i>
+                                Stock In
+                            </span>
+
+                        {% else %}
+
+                            <span class="transaction-type stock-out">
+                                <i class="bi bi-arrow-up-circle me-1"></i>
+                                Stock Out
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <td>
+
+                        {% if transaction.transaction_type == 'IN' %}
+
+                            <span class="quantity-in">
+                                +{{ transaction.quantity }}
+                            </span>
+
+                        {% else %}
+
+                            <span class="quantity-out">
+                                -{{ transaction.quantity }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <td>
+                        {{ transaction.note|default:"-" }}
+                    </td>
+
+
+                    <td>
+                        {{ transaction.created_at|date:"d M Y, h:i A" }}
+                    </td>
+
+                </tr>
+
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="6" class="text-center empty-state">
+
+                        <h6 class="fw-bold mb-2">
+                            No Transactions Found
+                        </h6>
+
+                        <p class="mb-0">
+                            Try changing your search or filter criteria.
+                        </p>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+
+        <p class="text-muted mb-0" style="font-size:13px;">
+
+            Showing {{ page_obj.start_index }} to {{ page_obj.end_index }}
+            of {{ page_obj.paginator.count }} transactions
+
+        </p>
+
+
+        <nav aria-label="Transaction pagination">
+
+            <ul class="pagination mb-0 flex-wrap">
+
+
+                <!-- Previous -->
+                {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?search={{ search|urlencode }}&type={{ selected_type|urlencode }}&date={{ selected_date|urlencode }}&page={{ page_obj.previous_page_number }}">
+                            Previous
+                        </a>
+
+                    </li>
+
+                {% else %}
+
+                    <li class="page-item disabled">
+                        <span class="page-link">Previous</span>
+                    </li>
+
+                {% endif %}
+
+
+                <!-- Page Numbers -->
+                {% for num in page_obj.paginator.page_range %}
+
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+
+                        <a class="page-link"
+                           href="?search={{ search|urlencode }}&type={{ selected_type|urlencode }}&date={{ selected_date|urlencode }}&page={{ num }}">
+                            {{ num }}
+                        </a>
+
+                    </li>
+
+                {% endfor %}
+
+
+                <!-- Next -->
+                {% if page_obj.has_next %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?search={{ search|urlencode }}&type={{ selected_type|urlencode }}&date={{ selected_date|urlencode }}&page={{ page_obj.next_page_number }}">
+                            Next
+                        </a>
+
+                    </li>
+
+                {% else %}
+
+                    <li class="page-item disabled">
+                        <span class="page-link">Next</span>
+                    </li>
+
+                {% endif %}
+
+            </ul>
+
+        </nav>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
